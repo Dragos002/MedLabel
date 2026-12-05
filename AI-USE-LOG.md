@@ -15,7 +15,7 @@
   <tbody>
     <tr>
       <td><b>31-10-2026</b></td>
-      <td>Generate 2-screen clickable prototype (Schedule & Scanner views)</td>
+      <td>Generate 2-screen clickable prototype (Schedule &amp; Scanner views)</td>
       <td>"Create a 2-screen Jetpack Compose prototype with Material 3 for MedLabel: Screen 1 shows a list of scheduled medications with a FAB, Screen 2 shows a scanner view with input fields, linked with Navigation Compose."</td>
       <td>Complete 2-screen prototype structure including <code>NavHost</code>, <code>ScheduleScreen</code>, <code>ScannerScreen</code>, and Material 3 cards.</td>
       <td><b>ACCEPTED:</b> Overall layout and screen navigation.<br><br><b>MODIFIED:</b> Tweaked card padding, changed the FAB button label to "Scan Label", and adjusted text field alignment.<br><br><b>REJECTED:</b> Hardcoded background colors; switched them to use default Material3 surface colors.</td>
@@ -54,6 +54,20 @@
       <td>"Provide JVM unit tests verifying initial state, search/pending filters, sorting, and non-mutating state updates."</td>
       <td><code>ScheduleViewModelTest</code> covering seed state, case-insensitive search, combined filters, alphabetical sort, and state immutability.</td>
       <td><b>ACCEPTED:</b> All 5 unit test cases verified via <code>./gradlew test</code>.<br><br><b>MODIFIED:</b> Wired <code>testImplementation(libs.junit)</code> in <code>app/build.gradle.kts</code> so tests run cleanly on the JVM.</td>
+    </tr>
+    <tr>
+      <td><b>05-12-2026</b></td>
+      <td>Set up Retrofit client, repository layer, and async <code>refresh()</code> in <code>ScheduleViewModel</code></td>
+      <td>"Walk me through adding Retrofit networking, a MedicationsRepository interface, coroutine refresh with loading/error states, and Retry UI."</td>
+      <td><code>Network.kt</code>, <code>MedicationsRepository</code> + <code>NetworkMedicationsRepository</code>, <code>isLoading</code>/<code>errorMessage</code> state fields, and loading/error/Retry branches in <code>ScheduleScreen</code>.</td>
+      <td><b>ACCEPTED:</b> Repository behind an interface, <code>viewModelScope</code> coroutine fetch, and Retry button while keeping search, filters, and taken flags intact.<br><br><b>MODIFIED:</b> Passed <code>ScheduleViewModel.factory()</code> in <code>NavGraph.kt</code> to fix a runtime <code>NoSuchMethodException</code> on app launch.</td>
+    </tr>
+    <tr>
+      <td><b>05-12-2026</b></td>
+      <td>Connect <code>MedLabelApi</code> to openFDA and update JVM unit tests for async repository/ViewModel</td>
+      <td>"Configure a real public drug label API endpoint instead of 404 and update repository and ViewModel unit tests with fakes."</td>
+      <td>openFDA <code>BASE_URL</code>, <code>searchDrugLabels</code> endpoint, nested openFDA DTOs with fallback mapping, and updated <code>MedicationsRepositoryTest</code> and <code>ScheduleViewModelTest</code>.</td>
+      <td><b>ACCEPTED:</b> Live openFDA integration with safe null fallbacks and all unit tests passing via <code>./gradlew test</code>.<br><br><b>MODIFIED:</b> Used <code>CompletableDeferred</code> in <code>ScheduleViewModelTest</code> to verify mid-flight <code>isLoading</code> deterministically.</td>
     </tr>
   </tbody>
 </table>

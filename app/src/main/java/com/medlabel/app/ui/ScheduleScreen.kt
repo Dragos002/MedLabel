@@ -9,10 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.medlabel.app.model.MedicationEntry
+import coil3.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,6 +24,7 @@ fun ScheduleScreen(
     onToggleSortAlphabetically: () -> Unit,
     onToggleTaken: (String) -> Unit,
     onClearTakenFlags: () -> Unit,
+    onRetry: () -> Unit,
     onNavigateToScanner: () -> Unit
 ) {
     Scaffold(
@@ -85,27 +87,58 @@ fun ScheduleScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (uiState.visibleItems.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No matching medications.\nTap 'Scan Label' to parse a bottle.",
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+            when {
+                uiState.isLoading && uiState.visibleItems.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(uiState.visibleItems, key = { it.id }) { med ->
-                        MedicationCard(
-                            medication = med,
-                            onToggleTaken = { onToggleTaken(med.id) }
+
+                uiState.errorMessage != null && uiState.visibleItems.isEmpty() -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = uiState.errorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = onRetry) {
+                            Text("Retry")
+                        }
+                    }
+                }
+
+                uiState.visibleItems.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No matching medications.\nTap 'Scan Label' to parse a bottle.",
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(uiState.visibleItems, key = { it.id }) { med ->
+                            MedicationCard(
+                                medication = med,
+                                onToggleTaken = { onToggleTaken(med.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -123,6 +156,17 @@ fun MedicationCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            medication.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                AsyncImage(
+                    model = url,
+                    contentDescription = medication.medicationName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

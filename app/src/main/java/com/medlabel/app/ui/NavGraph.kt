@@ -14,7 +14,9 @@ sealed class Screen(val route: String) {
 @Composable
 fun AppNavGraph() {
     val navController = rememberNavController()
-    val scheduleViewModel: ScheduleViewModel = viewModel()
+    val scheduleViewModel: ScheduleViewModel = viewModel(
+        factory = ScheduleViewModel.factory()
+    )
 
     NavHost(navController = navController, startDestination = Screen.Schedule.route) {
         composable(Screen.Schedule.route) {

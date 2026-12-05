@@ -17,7 +17,12 @@ import com.medlabel.app.model.MedicationEntry
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleScreen(
-    medications: List<MedicationEntry>,
+    uiState: ScheduleUiState,
+    onSearchQueryChange: (String) -> Unit,
+    onPendingOnlyChange: (Boolean) -> Unit,
+    onToggleSortAlphabetically: () -> Unit,
+    onToggleTaken: (String) -> Unit,
+    onClearTakenFlags: () -> Unit,
     onNavigateToScanner: () -> Unit
 ) {
     Scaffold(
@@ -39,29 +44,69 @@ fun ScheduleScreen(
             )
         }
     ) { paddingValues ->
-        if (medications.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = onSearchQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search medication or dosage") }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "No medications added.\nTap 'Scan Label' to parse a bottle.",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.secondary
+                FilterChip(
+                    selected = uiState.pendingOnly,
+                    onClick = { onPendingOnlyChange(!uiState.pendingOnly) },
+                    label = { Text("Pending only") }
                 )
+                FilterChip(
+                    selected = uiState.sortAlphabetically,
+                    onClick = onToggleSortAlphabetically,
+                    label = { Text("A–Z") }
+                )
+                TextButton(onClick = onClearTakenFlags) {
+                    Text("Reset taken")
+                }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(medications) { med ->
-                    MedicationCard(medication = med)
+
+            Text(
+                text = uiState.shownCountLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (uiState.visibleItems.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No matching medications.\nTap 'Scan Label' to parse a bottle.",
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(uiState.visibleItems, key = { it.id }) { med ->
+                        MedicationCard(
+                            medication = med,
+                            onToggleTaken = { onToggleTaken(med.id) }
+                        )
+                    }
                 }
             }
         }
@@ -69,7 +114,10 @@ fun ScheduleScreen(
 }
 
 @Composable
-fun MedicationCard(medication: MedicationEntry) {
+fun MedicationCard(
+    medication: MedicationScheduleItem,
+    onToggleTaken: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -77,7 +125,8 @@ fun MedicationCard(medication: MedicationEntry) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = medication.medicationName,
@@ -85,13 +134,18 @@ fun MedicationCard(medication: MedicationEntry) {
                     fontWeight = FontWeight.Bold
                 )
                 AssistChip(
-                    onClick = { },
-                    label = { Text(medication.syncStatus, fontSize = 10.sp) }
+                    onClick = onToggleTaken,
+                    label = {
+                        Text(
+                            text = if (medication.isTaken) "Taken" else "Pending",
+                            fontSize = 10.sp
+                        )
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = "Dosage: ${medication.dosage}", fontWeight = FontWeight.Medium)
-            Text(text = "Instructions: ${medication.instructions}")
+            Text(text = "Scheduled: ${medication.scheduledTime}")
         }
     }
 }

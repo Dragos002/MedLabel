@@ -34,5 +34,26 @@
       <td>Updated <code>build.gradle.kts</code> configuration, aligned Compose compiler plugin, and cleaned <code>AndroidManifest.xml</code>.</td>
       <td><b>ACCEPTED:</b> Updated <code>compileSdk</code> to 35 and set default system icon (<code>@android:drawable/sym_def_app_icon</code>) so the prototype builds and launches cleanly on the emulator.</td>
     </tr>
+    <tr>
+      <td><b>05-12-2026</b></td>
+      <td>Add ViewModel/Lifecycle Compose dependencies and align AGP 9.4.1 / SDK 37 build</td>
+      <td>"Walk me through adding lifecycle-viewmodel-compose and lifecycle-runtime-compose and fixing AGP 9.4.1 / compileSdk 37 build errors."</td>
+      <td>Dependency lines for Lifecycle 2.11.0, AGP 9.4.1 / Kotlin 2.4.21 plugin alignment, and removal of deprecated <code>android.lint.useK2Uast</code>.</td>
+      <td><b>ACCEPTED:</b> <code>compileSdk = 37</code>, Lifecycle 2.11.0 libraries, and removing <code>useK2Uast</code>.<br><br><b>MODIFIED:</b> Used <code>libs.junit</code> from the version catalog instead of a raw <code>junit</code> reference, and kept <code>com.android.application</code> + <code>kotlin.compose</code> without duplicate <code>kotlin.android</code>.</td>
+    </tr>
+    <tr>
+      <td><b>05-12-2026</b></td>
+      <td>Move Schedule state into <code>ScheduleViewModel</code> with immutable <code>ScheduleUiState</code> and UDF</td>
+      <td>"Give me step-by-step guide to extract Schedule state into a ViewModel with StateFlow, derived properties, and stateless ScheduleScreen wiring."</td>
+      <td><code>ScheduleUiState</code>, <code>ScheduleViewModel</code>, <code>ScheduleRoute</code>, stateless <code>ScheduleScreen</code>, and updated <code>AppNavGraph</code>.</td>
+      <td><b>ACCEPTED:</b> Single immutable state with <code>StateFlow</code>, derived <code>visibleItems</code>/<code>pendingCount</code>/<code>shownCountLabel</code>, and UDF event callbacks.<br><br><b>MODIFIED:</b> Fixed <code>MedicationCard</code> parameter type to <code>MedicationScheduleItem</code> and added <code>addMedication</code> so scanner saves flow through the ViewModel instead of <code>mutableStateListOf</code>.</td>
+    </tr>
+    <tr>
+      <td><b>05-12-2026</b></td>
+      <td>Write JVM unit tests for <code>ScheduleViewModel</code></td>
+      <td>"Provide JVM unit tests verifying initial state, search/pending filters, sorting, and non-mutating state updates."</td>
+      <td><code>ScheduleViewModelTest</code> covering seed state, case-insensitive search, combined filters, alphabetical sort, and state immutability.</td>
+      <td><b>ACCEPTED:</b> All 5 unit test cases verified via <code>./gradlew test</code>.<br><br><b>MODIFIED:</b> Wired <code>testImplementation(libs.junit)</code> in <code>app/build.gradle.kts</code> so tests run cleanly on the JVM.</td>
+    </tr>
   </tbody>
 </table>

@@ -24,7 +24,7 @@ fun ScheduleScreen(
     onToggleSortAlphabetically: () -> Unit,
     onToggleTaken: (String) -> Unit,
     onClearTakenFlags: () -> Unit,
-    onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     onNavigateToScanner: () -> Unit
 ) {
     Scaffold(
@@ -109,7 +109,7 @@ fun ScheduleScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Button(onClick = onRetry) {
+                        Button(onClick = onRefresh) {
                             Text("Retry")
                         }
                     }
@@ -129,6 +129,13 @@ fun ScheduleScreen(
                 }
 
                 else -> {
+                    if (uiState.errorMessage != null) {
+                        Text(
+                            text = "${uiState.errorMessage} Showing cached data.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)

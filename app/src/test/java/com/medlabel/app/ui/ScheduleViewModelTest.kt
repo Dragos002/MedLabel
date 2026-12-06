@@ -5,6 +5,8 @@ import com.medlabel.app.model.MedicationEntry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -63,7 +65,7 @@ class ScheduleViewModelTest {
     }
 
     private fun loadedViewModel(
-        repo: MedicationsRepository = FakeMedicationsRepository(Result.success(sampleEntries))
+        repo: MedicationsRepository = FakeMedicationsRepository(nextResult = Result.success(sampleEntries))
     ): ScheduleViewModel {
         val vm = ScheduleViewModel(repository = repo, autoRefresh = false)
         vm.refresh()
@@ -104,6 +106,7 @@ class ScheduleViewModelTest {
     fun pendingOnlyAndSearch_combineAndUpdateShownCount() {
         val vm = loadedViewModel()
         vm.toggleTaken("2")
+        dispatcher.scheduler.advanceUntilIdle()
 
         vm.setPendingOnly(true)
         assertEquals(2, vm.uiState.value.visibleItems.size)
@@ -121,6 +124,7 @@ class ScheduleViewModelTest {
         val before = vm.uiState.value
 
         vm.toggleTaken("1")
+        dispatcher.scheduler.advanceUntilIdle()
         val afterToggle = vm.uiState.value
 
         assertNotSame(before, afterToggle)
@@ -129,6 +133,7 @@ class ScheduleViewModelTest {
         assertEquals(2, afterToggle.pendingCount)
 
         vm.clearTakenFlags()
+        dispatcher.scheduler.advanceUntilIdle()
         val afterClear = vm.uiState.value
 
         assertTrue(afterClear.items.none { it.isTaken })
@@ -148,8 +153,20 @@ class ScheduleViewModelTest {
     @Test
     fun refresh_startsLoadingThenEndsInSuccessWithFetchedItems() = runTest {
         val gate = CompletableDeferred<List<MedicationEntry>>()
+        val itemsFlow = MutableStateFlow<List<MedicationEntry>>(emptyList())
+        val takenFlow = MutableStateFlow<Set<String>>(emptySet())
         val repo = object : MedicationsRepository {
-            override suspend fun loadMedications(): List<MedicationEntry> = gate.await()
+            override fun observeMedications(): Flow<List<MedicationEntry>> = itemsFlow
+            override fun observeTakenIds(): Flow<Set<String>> = takenFlow
+            override suspend fun refresh() {
+                itemsFlow.value = gate.await()
+            }
+            override suspend fun setTaken(id: String, taken: Boolean) {
+                takenFlow.value = if (taken) takenFlow.value + id else takenFlow.value - id
+            }
+            override suspend fun addMedication(entry: MedicationEntry) {
+                itemsFlow.value = itemsFlow.value + entry
+            }
         }
         val vm = ScheduleViewModel(repository = repo, autoRefresh = false)
 
@@ -169,7 +186,7 @@ class ScheduleViewModelTest {
 
     @Test
     fun refresh_failingLoadEndsWithErrorMessage() {
-        val repo = FakeMedicationsRepository(Result.failure(IOException("No network")))
+        val repo = FakeMedicationsRepository(nextResult = Result.failure(IOException("No network")))
         val vm = ScheduleViewModel(repository = repo, autoRefresh = false)
 
         vm.refresh()
@@ -183,7 +200,7 @@ class ScheduleViewModelTest {
 
     @Test
     fun refresh_retryAfterFailureCanSucceed() {
-        val repo = FakeMedicationsRepository(Result.failure(IOException("Timeout")))
+        val repo = FakeMedicationsRepository(nextResult = Result.failure(IOException("Timeout")))
         val vm = ScheduleViewModel(repository = repo, autoRefresh = false)
 
         vm.refresh()
@@ -202,7 +219,7 @@ class ScheduleViewModelTest {
 
     @Test
     fun refresh_preservesTakenFlagsAndQuery() {
-        val repo = FakeMedicationsRepository(Result.success(sampleEntries))
+        val repo = FakeMedicationsRepository(nextResult = Result.success(sampleEntries))
         val vm = loadedViewModel(repo)
         vm.toggleTaken("1")
         vm.setSearchQuery("Met")
@@ -216,10 +233,32 @@ class ScheduleViewModelTest {
     }
 
     private class FakeMedicationsRepository(
-        var nextResult: Result<List<MedicationEntry>>
+        var nextResult: Result<List<MedicationEntry>> = Result.success(emptyList()),
+        initialTakenIds: Set<String> = emptySet(),
+        private val refreshGate: CompletableDeferred<Unit>? = null,
     ) : MedicationsRepository {
-        override suspend fun loadMedications(): List<MedicationEntry> {
-            return nextResult.getOrThrow()
+        private val itemsFlow = MutableStateFlow<List<MedicationEntry>>(emptyList())
+        private val takenFlow = MutableStateFlow(initialTakenIds)
+
+        override fun observeMedications(): Flow<List<MedicationEntry>> = itemsFlow
+
+        override fun observeTakenIds(): Flow<Set<String>> = takenFlow
+
+        override suspend fun refresh() {
+            refreshGate?.await()
+            val result = nextResult
+            if (result.isFailure) {
+                throw result.exceptionOrNull()!!
+            }
+            itemsFlow.value = result.getOrThrow()
+        }
+
+        override suspend fun setTaken(id: String, taken: Boolean) {
+            takenFlow.value = if (taken) takenFlow.value + id else takenFlow.value - id
+        }
+
+        override suspend fun addMedication(entry: MedicationEntry) {
+            itemsFlow.value = itemsFlow.value + entry
         }
     }
 }

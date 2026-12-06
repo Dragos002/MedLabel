@@ -69,5 +69,26 @@
       <td>openFDA <code>BASE_URL</code>, <code>searchDrugLabels</code> endpoint, nested openFDA DTOs with fallback mapping, and updated <code>MedicationsRepositoryTest</code> and <code>ScheduleViewModelTest</code>.</td>
       <td><b>ACCEPTED:</b> Live openFDA integration with safe null fallbacks and all unit tests passing via <code>./gradlew test</code>.<br><br><b>MODIFIED:</b> Used <code>CompletableDeferred</code> in <code>ScheduleViewModelTest</code> to verify mid-flight <code>isLoading</code> deterministically.</td>
     </tr>
+    <tr>
+      <td><b>06-12-2026</b></td>
+      <td>Add Room persistence layer (<code>Entities.kt</code>, <code>MedicationsDao</code>, <code>AppDatabase</code>)</td>
+      <td>"Walk me through adding Room entities, DAO with Flow reads and @Upsert/@Insert/@Query writes, and AppDatabase for MedLabel."</td>
+      <td><code>MedicationEntity</code> and <code>TakenMedicationEntity</code> in <code>Entities.kt</code>, <code>MedicationsDao</code> interface, and <code>AppDatabase</code> annotated with <code>@Database</code>.</td>
+      <td><b>ACCEPTED:</b> Separate entity tables for cached medications and user taken flags, reactive <code>Flow</code> queries, and KSP-generated <code>AppDatabase_Impl</code>.<br><br><b>MODIFIED:</b> Kept both small entities in <code>Entities.kt</code> for clean navigation and verified KSP compilation with <code>./gradlew compileDebugKotlin</code>.</td>
+    </tr>
+    <tr>
+      <td><b>06-12-2026</b></td>
+      <td>Wire Room as single source of truth in <code>OfflineFirstMedicationsRepository</code>, <code>ScheduleViewModel</code>, and Compose navigation</td>
+      <td>"Update MedicationsRepository, ScheduleViewModel, AppNavGraph, ScheduleRoute, and ScheduleScreen to observe Room Flows and persist refreshes and taken state."</td>
+      <td><code>OfflineFirstMedicationsRepository</code>, <code>combine()</code> flow collection in <code>ScheduleViewModel</code>, <code>Room.databaseBuilder</code> wiring in <code>AppNavGraph</code>/<code>ScheduleRoute</code>, and cached-data offline banner in <code>ScheduleScreen</code>.</td>
+      <td><b>ACCEPTED:</b> Room-backed <code>Flow</code> observations, <code>@Upsert</code> network refreshes, persistent <code>setTaken</code>/<code>addMedication</code> writes, and cached-data notice when offline.<br><br><b>MODIFIED:</b> Renamed <code>onRetry</code> to <code>onRefresh</code> in <code>ScheduleScreen</code> so <code>ScheduleRoute</code> passes <code>viewModel::refresh</code> directly.</td>
+    </tr>
+    <tr>
+      <td><b>06-12-2026</b></td>
+      <td>Update JVM unit tests and add instrumented <code>MedicationsDaoTest</code></td>
+      <td>"Update ScheduleViewModelTest and MedicationsRepositoryTest for the Room-backed repository and provide an instrumented MedicationsDaoTest."</td>
+      <td>Updated <code>FakeMedicationsDao</code> and <code>FakeMedicationsRepository</code> unit tests plus in-memory Room <code>MedicationsDaoTest</code> in <code>src/androidTest</code>.</td>
+      <td><b>ACCEPTED:</b> All JVM unit tests (<code>./gradlew test</code>) and instrumented SQLite DAO tests (<code>./gradlew connectedDebugAndroidTest</code>) passing on the emulator.<br><br><b>MODIFIED:</b> Aligned test assertions with <code>fda-0</code> fallback IDs, added <code>advanceUntilIdle()</code> after async <code>toggleTaken</code>/<code>clearTakenFlags</code> calls, and added <code>androidTestImplementation</code> dependencies in <code>app/build.gradle.kts</code>.</td>
+    </tr>
   </tbody>
 </table>

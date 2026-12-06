@@ -3,12 +3,16 @@ package com.medlabel.app.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.medlabel.app.data.MedicationsDao
 import com.medlabel.app.data.MedicationsRepository
-import com.medlabel.app.data.NetworkMedicationsRepository
+import com.medlabel.app.data.OfflineFirstMedicationsRepository
+import com.medlabel.app.model.MedicationEntry
+import com.medlabel.app.network.MedLabelApi
 import com.medlabel.app.network.Network
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -61,6 +65,28 @@ class ScheduleViewModel(
     val uiState: StateFlow<ScheduleUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            combine(
+                repository.observeMedications(),
+                repository.observeTakenIds()
+            ) { entries, takenIds ->
+                entries.map { entry ->
+                    MedicationScheduleItem(
+                        id = entry.id,
+                        medicationName = entry.medicationName,
+                        dosage = entry.dosage,
+                        scheduledTime = formatScheduleTime(entry.nextDoseTimestamp),
+                        isTaken = entry.id in takenIds,
+                        imageUrl = entry.labelImagePath
+                    )
+                }
+            }.collect { mappedItems ->
+                _uiState.update { current ->
+                    current.copy(items = mappedItems)
+                }
+            }
+        }
+
         if (autoRefresh) {
             refresh()
         }
@@ -70,25 +96,8 @@ class ScheduleViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                val fetched = repository.loadMedications()
-                _uiState.update { current ->
-                    val existingTakenById = current.items.associate { it.id to it.isTaken }
-                    val mergedItems = fetched.map { entry ->
-                        MedicationScheduleItem(
-                            id = entry.id,
-                            medicationName = entry.medicationName,
-                            dosage = entry.dosage,
-                            scheduledTime = formatScheduleTime(entry.nextDoseTimestamp),
-                            isTaken = existingTakenById[entry.id] ?: false,
-                            imageUrl = entry.labelImagePath
-                        )
-                    }
-                    current.copy(
-                        items = mergedItems,
-                        isLoading = false,
-                        errorMessage = null
-                    )
-                }
+                repository.refresh()
+                _uiState.update { it.copy(isLoading = false, errorMessage = null) }
             } catch (e: Exception) {
                 val friendlyMessage = when (e) {
                     is java.io.IOException -> "No network connection. Tap Retry when back online."
@@ -124,19 +133,18 @@ class ScheduleViewModel(
     }
 
     fun toggleTaken(id: String) {
-        _uiState.update { current ->
-            val updatedItems = current.items.map { item ->
-                if (item.id == id) item.copy(isTaken = !item.isTaken) else item
-            }
-            current.copy(items = updatedItems)
+        val currentTaken = _uiState.value.items.firstOrNull { it.id == id }?.isTaken ?: false
+        viewModelScope.launch {
+            repository.setTaken(id = id, taken = !currentTaken)
         }
     }
 
     fun clearTakenFlags() {
-        _uiState.update { current ->
-            current.copy(
-                items = current.items.map { it.copy(isTaken = false) }
-            )
+        val takenIds = _uiState.value.items.filter { it.isTaken }.map { it.id }
+        viewModelScope.launch {
+            takenIds.forEach { id ->
+                repository.setTaken(id = id, taken = false)
+            }
         }
     }
 
@@ -145,16 +153,16 @@ class ScheduleViewModel(
         dosage: String,
         scheduledTime: String
     ) {
-        _uiState.update { current ->
-            val nextId = ((current.items.maxOfOrNull { it.id.toIntOrNull() ?: 0 } ?: 0) + 1).toString()
-            val newItem = MedicationScheduleItem(
+        viewModelScope.launch {
+            val nextId = ((_uiState.value.items.maxOfOrNull { it.id.toIntOrNull() ?: 0 } ?: 0) + 1).toString()
+            val entry = MedicationEntry(
                 id = nextId,
                 medicationName = medicationName,
                 dosage = dosage,
-                scheduledTime = scheduledTime,
-                isTaken = false
+                instructions = scheduledTime,
+                syncStatus = "LOCAL_ONLY"
             )
-            current.copy(items = current.items + newItem)
+            repository.addMedication(entry)
         }
     }
 
@@ -165,12 +173,19 @@ class ScheduleViewModel(
 
     companion object {
         fun factory(
-            repository: MedicationsRepository = NetworkMedicationsRepository(Network.api),
+            dao: MedicationsDao,
+            api: MedLabelApi = Network.api,
             autoRefresh: Boolean = true
-        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return ScheduleViewModel(repository = repository, autoRefresh = autoRefresh) as T
+        ): ViewModelProvider.Factory {
+            val repository: MedicationsRepository = OfflineFirstMedicationsRepository(
+                api = api,
+                dao = dao
+            )
+            return object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return ScheduleViewModel(repository = repository, autoRefresh = autoRefresh) as T
+                }
             }
         }
     }

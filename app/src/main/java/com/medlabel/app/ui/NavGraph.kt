@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
+import com.medlabel.app.Graph
 import com.medlabel.app.data.AppDatabase
 
 sealed class Screen(val route: String) {
@@ -27,7 +28,7 @@ fun AppNavGraph() {
         ).build()
     }
     val scheduleViewModel: ScheduleViewModel = viewModel(
-        factory = ScheduleViewModel.factory(dao = database.medicationsDao())
+        factory = ScheduleViewModel.factory(dao = Graph.database.medicationsDao())
     )
 
     NavHost(navController = navController, startDestination = Screen.Schedule.route) {

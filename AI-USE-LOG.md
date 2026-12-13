@@ -90,5 +90,19 @@
       <td>Updated <code>FakeMedicationsDao</code> and <code>FakeMedicationsRepository</code> unit tests plus in-memory Room <code>MedicationsDaoTest</code> in <code>src/androidTest</code>.</td>
       <td><b>ACCEPTED:</b> All JVM unit tests (<code>./gradlew test</code>) and instrumented SQLite DAO tests (<code>./gradlew connectedDebugAndroidTest</code>) passing on the emulator.<br><br><b>MODIFIED:</b> Aligned test assertions with <code>fda-0</code> fallback IDs, added <code>advanceUntilIdle()</code> after async <code>toggleTaken</code>/<code>clearTakenFlags</code> calls, and added <code>androidTestImplementation</code> dependencies in <code>app/build.gradle.kts</code>.</td>
     </tr>
+    <tr>
+      <td><b>13-12-2026</b></td>
+      <td>Add WorkManager 2.12.0, <code>Graph</code> service locator, notification permission helper, and <code>RefreshWorker</code></td>
+      <td>"Walk me through adding WorkManager 2.12.0, wiring Graph and MedLabelApplication, handling POST_NOTIFICATIONS, and implementing RefreshWorker."</td>
+      <td>Version catalog/Gradle entries for <code>work-runtime</code> and <code>work-testing</code>, <code>Graph.kt</code>, <code>MedLabelApplication.kt</code>, <code>Notifications.kt</code>, <code>RefreshWorker.kt</code>, and updated <code>NavGraph.kt</code>/<code>ScheduleRoute.kt</code>.</td>
+      <td><b>ACCEPTED:</b> Shared <code>Graph</code> repository/database initialization, API 33+ runtime notification permission flow with safe no-op fallback, and <code>CoroutineWorker</code> returning <code>Result.success()</code> / <code>Result.retry()</code>.<br><br><b>MODIFIED:</b> Kept existing <code>POST_NOTIFICATIONS</code> and <code>INTERNET</code> permissions in <code>AndroidManifest.xml</code> and only added <code>android:name=".MedLabelApplication"</code>.</td>
+    </tr>
+    <tr>
+      <td><b>13-12-2026</b></td>
+      <td>Schedule periodic background sync in <code>Sync.kt</code> and add instrumented <code>RefreshWorkerTest</code></td>
+      <td>"Create Sync.kt for a 6-hour network-constrained periodic worker and write instrumented tests for RefreshWorker."</td>
+      <td><code>Sync.schedule()</code> using <code>PeriodicWorkRequestBuilder</code> + <code>enqueueUniquePeriodicWork(..., KEEP, ...)</code>, startup call in <code>MedLabelApplication</code>, and <code>RefreshWorkerTest</code> with <code>TestListenableWorkerBuilder</code> and in-memory Room.</td>
+      <td><b>ACCEPTED:</b> Network-constrained periodic schedule (<code>NetworkType.CONNECTED</code>) and both instrumented worker tests (success DB write and IOException retry) passing via <code>./gradlew connectedDebugAndroidTest</code>.<br><br><b>MODIFIED:</b> Used <code>medlabel-refresh</code> as the unique work name and verified the enqueued job in Android Studio's Background Task Inspector.</td>
+    </tr>
   </tbody>
 </table>

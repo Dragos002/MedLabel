@@ -25,12 +25,23 @@ fun ScheduleScreen(
     onToggleTaken: (String) -> Unit,
     onClearTakenFlags: () -> Unit,
     onRefresh: () -> Unit,
-    onNavigateToScanner: () -> Unit
+    onNavigateToScanner: () -> Unit,
+    onSyncNow: () -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("MedLabel - Schedule") },
+                actions = {
+                    TextButton(
+                        onClick = onSyncNow,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
+                        Text("Sync")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
